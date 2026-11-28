@@ -1,0 +1,36 @@
+# CBUS Mahj Calendar: runbook
+
+Live at **https://cbusmahjong.com** (GitHub Pages; `CNAME` file in repo).
+Built from the CBus Tech Calendar pattern, but it refreshes on **GitHub Actions**
+(free) instead of a Claude routine.
+
+## How it works
+| Piece | File | What it does |
+|---|---|---|
+| Page | `index.html` | Self-contained page. Event data is baked in by `build.py`. |
+| Data | `events.json` | Dated games (scraped, submitted, or added by hand). |
+| Standing games | `recurring.json` | "Your regular table" cards. Add `"days":[2]` (0=Sun…6=Sat) + `"time"` + `"loc"` to also show it on the calendar every week. Use only for verified schedules. |
+| Scraper | `scrape.py` | Eventbrite + 7 library calendars + approved submissions. Never deletes; keeps hand edits. |
+| Build | `build.py` | Writes data, JSON-LD (SEO), refreshed date and sitemap into the page. |
+| Refresh | `.github/workflows/refresh.yml` | Daily 6:17am ET: scrape, build, commit if changed. Actions tab → "Run workflow" to refresh now. |
+| Inbox | `apps-script/Code.gs` | Form → Google Sheet → approve/reject emails. Setup: `apps-script/SETUP.md`. |
+
+## Lauren's Instagram screenshots
+Send the screenshot to Claude: "add this to the mahj calendar." Claude adds it to
+`events.json` with `"_source": "manual"`, runs `build.py`, and commits.
+Manual entries are never overwritten by the scraper.
+
+## Sources (checked 2026-11-27)
+- Eventbrite search "mahjong" near Columbus (Cincinnati-area results are filtered out)
+- LibNet library calendars: Community Library (Sunbury), Delaware County, Upper Arlington,
+  Grandview Heights, Plain City, Pickerington, Marysville
+- **Not scrapable:** Columbus Mahjong Society's site (bot check: we don't fight those),
+  Instagram, Facebook groups. These are cards in `recurring.json` + screenshots.
+- Columbus Metropolitan Library, Worthington and Westerville libraries are on other
+  platforms and not wired up yet.
+
+## Gotchas
+- Un-approving a game after it's on the site: change the sheet row's status, then
+  ask Claude to delete it from `events.json` (the scraper only adds, never removes).
+- The JCC "Sun & Thu 10am" schedule comes from a third-party directory, so it's shown
+  as a card with "confirm with host" and isn't put on the calendar.

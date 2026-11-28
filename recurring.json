@@ -1,0 +1,49 @@
+[
+  {
+    "title": "Columbus Mahjong Society",
+    "type": "lesson",
+    "host": "Columbus Mahjong Society",
+    "when": "Several games a week · see their calendar",
+    "note": "Mahj 101 & 102 classes ($25), guided play and free open play at taverns, wineries and coffee shops in Hilliard, Westerville, Upper Arlington and Dublin.",
+    "url": "https://www.columbusmahjongsociety.com/event-list",
+    "linkText": "Their event calendar",
+    "confirm": true
+  },
+  {
+    "title": "Columbus JCC Open Play",
+    "type": "open",
+    "host": "Jewish Community Center of Greater Columbus",
+    "when": "Sundays & Thursdays, 10am (per public listing)",
+    "note": "All-levels open play in Bexley. Free; bring your own card and set. The JCC also runs a Friday beginner series.",
+    "url": "https://columbusjcc.org/",
+    "linkText": "Columbus JCC",
+    "confirm": true
+  },
+  {
+    "title": "North Columbus Mahjong Meetup",
+    "type": "open",
+    "host": "Community Library",
+    "when": "Monday or Tuesday evenings, 5:15–8pm",
+    "note": "American mahjong at the Community Library in Sunbury. Knowing the rules is expected; RSVP through the library. Dates are on the calendar above.",
+    "url": "https://www.facebook.com/groups/1329185362101570/",
+    "linkText": "Facebook group"
+  },
+  {
+    "title": "Columbus Mahjong Social",
+    "type": "social",
+    "host": "Columbus Mahjong Social",
+    "when": "Lessons & social play · posted on Instagram",
+    "note": "Lessons and social play for new and returning players. New dates are announced on Instagram.",
+    "url": "https://www.instagram.com/cbusmahjsocial/",
+    "linkText": "@cbusmahjsocial"
+  },
+  {
+    "title": "Cap City Mahj",
+    "type": "open",
+    "host": "Cap City Mahj",
+    "when": "Open play & classes around town",
+    "note": "Open play evenings at Wyandotte Winery and Coast Wine House, plus Mahj 101/102 at Bada Bean in Italian Village. Dated events appear on the calendar.",
+    "url": "https://www.eventbrite.com/d/oh--columbus/cap-city-mahj/",
+    "linkText": "Search Eventbrite"
+  }
+]

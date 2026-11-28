@@ -1,0 +1,36 @@
+# Setting up the submissions inbox (about 10 minutes, one time)
+
+This connects the "List your game" form to a private Google Sheet and your email.
+You do these steps yourself because they're signed in to your Google account.
+
+1. **Check the account.** Go to https://sheets.new while signed in as
+   **lauren@pinkhippostrategy.com**. If that address isn't a Google account
+   (Google Workspace), stop and tell Claude. We'd use another Google account
+   and set your Pink Hippo address as the reply-to instead.
+2. **Name the sheet** `CBUS Mahj Submissions`. Keep it private; don't share it.
+3. **Open the script editor:** menu **Extensions → Apps Script**. Delete the
+   sample code, paste in everything from `Code.gs`, and click 💾 Save.
+4. **Run setup once:** pick `setup` in the function dropdown at the top, click
+   **Run**, and approve the permissions Google asks for. It needs to edit this
+   sheet and send email as you. Google warns that the app "isn't verified"
+   because it's your own script; click **Advanced → Go to (project)**.
+5. **Publish it as a web app:** **Deploy → New deployment → ⚙ → Web app**.
+   - Description: `CBUS Mahj inbox`
+   - Execute as: **Me**
+   - Who has access: **Anyone** (the website's visitors need to be able to send the form)
+   - Click **Deploy** and copy the **Web app URL** (ends in `/exec`).
+6. **Send Claude that URL.** Claude puts it in two places:
+   - `SUBMIT_URL` in `index.html` (so the form posts to it)
+   - `submissions_feed` in `config.json` as `URL?feed=approved` (so the daily
+     refresh picks up the games you approved)
+7. **Test it:** submit a fake game on the site with your own email. You should get
+   the review email; click **Approve**, then confirm, and you should get the
+   "You're on the calendar" email. Then delete that test row from the sheet.
+
+## If you edit Code.gs later
+Use **Deploy → Manage deployments → ✏️ → Version: New version**. That keeps the
+same URL. A brand-new deployment gets a new URL and the form would stop working.
+
+## Limits
+Free Google accounts can send ~100 emails a day from scripts (Workspace: 1,500).
+Each submission uses 1, and each approve or reject uses 1 more.

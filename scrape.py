@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""
+scrape.py: daily event scraper for the CBUS Mahj Calendar (cbusmahjong.com).
+
+Pulls upcoming (~3 months) Central Ohio mahjong events, normalizes them into the
+events.json shape, classifies each by type, dedupes against events.json, and
+writes the merged list back. Same rules as the CBus Tech Calendar scraper:
+
+  * Each source runs in its own try/except. A failing source is SKIPPED and
+    logged; it can never wipe the calendar.
+  * Hand-entered events (from Lauren's Instagram screenshots, `_source: manual`)
+    and hand-edited fields are PRESERVED. A scrape only fills gaps.
+  * Past events are kept (the page greys them out).
+  * We don't fight bot walls. Sites behind a bot check (Columbus Mahjong
+    Society today) stay in recurring.json as "check their calendar" cards.
+
+Sources (all plain HTTP, stdlib only, nothing to install):
+  eventbrite   Eventbrite search "mahjong" near Columbus (schema.org JSON-LD)
+  libnet:*     Library calendars on the Communico/LibNet platform (JSON API)
+  submissions  Approved organizer submissions from the Google Apps Script feed
+
+Usage:
+    python3 scrape.py                 # fetch, merge, write events.json
+    python3 scrape.py --dry-run       # fetch + report, write nothing
+    python3 scrape.py --only eventbrite
+"""
+import datetime
+import html
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EVENTS_JSON = os.path.join(HERE, "events.json")
+CONFIG_JSON = os.path.join(HERE, "config.json")
+
+TODAY = datetime.date.today()
+HORIZON = TODAY + datetime.timedelta(days=95)
+UA = ("Mozilla/5.0 (compatible; CBusMahjBot/1.0; +https://cbusmahjong.com) "
+      "daily community mahjong calendar")
+
+# Columbus metro (~45 min). Cincinnati/Dayton-area towns that show up in
+# Eventbrite's "near Columbus" results (Mason, Loveland…) are dropped.
+METRO = [
+    "columbus", "dublin", "worthington", "westerville", "hilliard", "powell",
+    "new albany", "gahanna", "grove city", "upper arlington", "marysville",
+    "delaware", "lewis center", "reynoldsburg", "bexley", "grandview",
+    "clintonville", "short north", "italian village", "german village",
+    "polaris", "easton", "plain city", "pickerington", "canal winchester",
+    "groveport", "sunbury", "galena", "pataskala", "granville", "newark",
+    "london", "circleville", "lancaster", "obetz", "whitehall", "blacklick",
+    "raymond", "ostrander", "johnstown", "central ohio",
+]
+
+# Type classification. Order matters: first match wins.
+TYPE_RULES = [
+    ("tourney", ["tournament", "league", "competition", "championship"]),
+    ("guided",  ["guided play", "guided"]),
+    ("lesson",  ["101", "102", "201", "lesson", "class", "learn", "beginner",
+                 "intro to", "introduction", "workshop", "how to play", "series"]),
+    ("open",    ["open play", "open mahj", "meetup", "mahjong group", "drop-in",
+                 "drop in", "play night", "game night", "weekly play"]),
+]
+
+
+def classify(title, desc=""):
+    """Title decides first (a "102" class whose blurb mentions guided play is
+    still a class); the description is only a fallback."""
+    for text in (title.lower(), (desc or "").lower()):
+        for typ, kws in TYPE_RULES:
+            if any(k in text for k in kws):
+                return typ
+    return "social"
+
+
+def is_mahjong(title, desc=""):
+    return re.search(r"mah[\s-]?j", (title + " " + (desc or "")).lower()) is not None
+
+
+def in_metro(loc):
+    loc = (loc or "").lower()
+    if not loc:
+        return True  # unknown location: include, Lauren can cull
+    return any(c in loc for c in METRO)
+
+
+def norm_title(t):
+    t = re.sub(r"[^a-z0-9 ]", " ", (t or "").lower())
+    return " ".join(w for w in t.split() if w not in {"the", "a", "at", "with", "and", "of"})
+
+
+def norm_key(title, date):
+    return date + "|" + norm_title(title)[:40]
+
+
+def fetch(url, timeout=25, accept="text/html,application/json,*/*"):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def clean(s, n=400):
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s or ""))
+    s = re.sub(r"\s+", " ", s).strip()
+    return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def fmt_hm(h, m):
+    ap = "am" if h < 12 else "pm"
+    h12 = h % 12 or 12
+    return "%d:%02d%s" % (h12, m, ap) if m else "%d%s" % (h12, ap)
+
+
+def cost_from_text(text):
+    t = (text or "").lower()
+    if re.search(r"\bfree\b", t):
+        return "Free"
+    m = re.search(r"\$\s?(\d+(?:\.\d{2})?)", t)
+    return ("$" + m.group(1)) if m else ""
+
+
+# ---------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------
+def eventbrite_details(url, date):
+    """Search results give date only and no organizer; the event page's
+    JSON-LD has the time and who's running it. Returns (time, organizer)."""
+    try:
+        page = fetch(url)
+    except Exception:  # noqa: BLE001
+        return "", ""
+    org = ""
+    o = re.search(r'"organizer"\s*:\s*\{[^{}]*?"name"\s*:\s*"([^"]+)"', page)
+    if o:
+        org = clean(json.loads('"%s"' % o.group(1)), 80)
+    m = re.search(r'"startDate"\s*:\s*"(\d{4}-\d\d-\d\dT(\d\d):(\d\d))', page)
+    if not m or m.group(1)[:10] != date:
+        return "", org
+    t = fmt_hm(int(m.group(2)), int(m.group(3)))
+    e = re.search(r'"endDate"\s*:\s*"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)', page)
+    if e and e.group(1) == date:
+        t += " – " + fmt_hm(int(e.group(2)), int(e.group(3)))
+    return t, org
+
+
+def src_eventbrite():
+    """Eventbrite search results carry a schema.org ItemList of Events."""
+    out, seen = [], set()
+    for page in (1, 2, 3):
+        url = "https://www.eventbrite.com/d/oh--columbus/mahjong/?page=%d" % page
+        try:
+            page_html = fetch(url)
+        except urllib.error.HTTPError as e:
+            if page == 1:
+                raise
+            break
+        found = 0
+        for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', page_html, re.S):
+            try:
+                data = json.loads(m.group(1))
+            except ValueError:
+                continue
+            items = data.get("itemListElement") if isinstance(data, dict) else None
+            for it in items or []:
+                ev = it.get("item", it) if isinstance(it, dict) else None
+                if not isinstance(ev, dict) or not ev.get("startDate"):
+                    continue
+                name = clean(ev.get("name"), 140)
+                desc = clean(ev.get("description"), 300)
+                if not is_mahjong(name, desc):
+                    continue
+                loc = ev.get("location") or {}
+                addr = loc.get("address") or {}
+                if isinstance(addr, dict):
+                    town = addr.get("addressLocality") or ""
+                    street = addr.get("streetAddress") or ""
+                else:
+                    town, street = "", str(addr)
+                venue = clean(loc.get("name"), 80)
+                if re.match(r"\d", venue):  # venue "name" is just the street again
+                    venue = ""
+                loc_txt = ", ".join(x for x in [venue, street, town] if x)
+                if not in_metro(loc_txt + " " + town):
+                    continue
+                date = ev["startDate"][:10]
+                time = "See event page"
+                if "T" in ev["startDate"]:
+                    hh, mm = int(ev["startDate"][11:13]), int(ev["startDate"][14:16])
+                    time = fmt_hm(hh, mm)
+                    if ev.get("endDate", "")[:10] == date and "T" in ev.get("endDate", ""):
+                        time += " – " + fmt_hm(int(ev["endDate"][11:13]), int(ev["endDate"][14:16]))
+                u = (ev.get("url") or "").split("?")[0]
+                k = (date, u)
+                if k in seen:
+                    continue
+                seen.add(k)
+                found += 1
+                page_time, page_org = eventbrite_details(u, date) if u else ("", "")
+                if time == "See event page" and page_time:
+                    time = page_time
+                org = ev.get("organizer") or {}
+                if not (isinstance(org, dict) and org.get("name")) and page_org:
+                    org = {"name": page_org}
+                out.append({
+                    "date": date, "title": name, "type": classify(name, desc),
+                    "time": time, "loc": loc_txt, "desc": desc, "url": u,
+                    "cost": cost_from_text(name + " " + desc),
+                    "host": clean(org.get("name"), 80) if isinstance(org, dict) and org.get("name") else "",
+                    "via": "Eventbrite", "_source": "eventbrite",
+                })
+        if not found:
+            break
+    return out
+
+
+# Library systems on Communico/LibNet in the metro (checked Nov 2026).
+LIBNET = {  # subdomain: (system name, home town)
+    "yourcl": ("Community Library", "Sunbury"),
+    "delawarelibrary": ("Delaware County District Library", "Delaware"),
+    "ualibrary": ("Upper Arlington Public Library", "Upper Arlington"),
+    "ghpl": ("Grandview Heights Public Library", "Grandview Heights"),
+    "plaincitylib": ("Plain City Public Library", "Plain City"),
+    "pickeringtonlibrary": ("Pickerington Public Library", "Pickerington"),
+    "marysvillelib": ("Marysville Public Library", "Marysville"),
+}
+
+
+def src_libnet(sub):
+    req = {"private": False, "date": TODAY.isoformat(), "days": 95, "locations": [],
+           "ages": [], "types": [], "search": "mahjong"}
+    url = "https://%s.libnet.info/eeventcaldata?event_type=0&req=%s" % (
+        sub, urllib.parse.quote(json.dumps(req)))
+    data = json.loads(fetch(url, accept="application/json"))
+    out = []
+    for e in data or []:
+        title = clean(e.get("title"), 140)
+        desc = clean(e.get("long_description") or e.get("description"), 300)
+        if not is_mahjong(title, desc):
+            continue
+        start = e.get("event_start") or e.get("raw_start_time") or ""
+        if len(start) < 10:
+            continue
+        system, town = LIBNET[sub]
+        branch = e.get("location") or e.get("library") or system
+        if system.split()[0] not in branch:
+            branch = "%s (%s)" % (branch, system)
+        branch += ", " + town
+        room = clean(e.get("room") or "", 60) if isinstance(e.get("room"), str) else ""
+        typ = classify(title, desc)
+        if typ == "social":
+            typ = "open"  # library mahjong groups are open play unless they say class
+        out.append({
+            "date": start[:10], "title": title, "type": typ,
+            "time": (e.get("time_string") or "See event page").replace(" - ", " – "),
+            "loc": branch + (" · " + room if room else ""),
+            "desc": desc, "cost": "Free", "free": True,
+            "url": "https://%s.libnet.info/event/%s" % (sub, e.get("id")),
+            "host": system, "via": system + " calendar", "_source": "libnet",
+        })
+    return out
+
+
+def src_submissions():
+    """Approved submissions from the Apps Script feed (see apps-script/)."""
+    cfg = json.load(open(CONFIG_JSON)) if os.path.exists(CONFIG_JSON) else {}
+    feed = os.environ.get("SUBMISSIONS_FEED") or cfg.get("submissions_feed")
+    if not feed:
+        return []
+    rows = json.loads(fetch(feed, accept="application/json"))
+    out = []
+    for r in rows.get("events", []) if isinstance(rows, dict) else rows:
+        if not r.get("date") or not r.get("title"):
+            continue
+        out.append({
+            "date": r["date"][:10], "title": clean(r["title"], 140),
+            "type": r.get("type") if r.get("type") in ("open", "lesson", "guided", "tourney", "social") else classify(r["title"], r.get("desc", "")),
+            "time": clean(r.get("time"), 40) or "See event page",
+            "loc": clean(", ".join(x for x in [r.get("venue", ""), r.get("address", "")] if x), 140),
+            "desc": clean(r.get("desc"), 400), "cost": clean(r.get("cost"), 60),
+            "level": clean(r.get("level"), 40), "host": clean(r.get("host"), 80),
+            "url": r.get("url", "") if re.match(r"https?://", r.get("url", "")) else "",
+            "via": "Submitted by the host", "_source": "submission", "_sid": r.get("id", ""),
+        })
+    return out
+
+
+SOURCES = {"eventbrite": ("Eventbrite", src_eventbrite),
+           "submissions": ("Organizer submissions", src_submissions)}
+for _sub, (_label, _town) in LIBNET.items():
+    SOURCES["libnet:" + _sub] = (_label, (lambda s: (lambda: src_libnet(s)))(_sub))
+
+
+# ---------------------------------------------------------------------------
+# Merge
+# ---------------------------------------------------------------------------
+# Known Columbus mahj groups. When one is named in a listing's title or
+# description, it's the group running the game, even if a venue or library
+# posted it (e.g. Community Library lists North Columbus Mahjong Meetup).
+KNOWN_GROUPS = [
+    "North Columbus Mahjong Meetup", "Cap City Mahj", "Columbus Mahjong Society",
+    "Columbus Mahjong Social", "Let's Get Mahj'd",
+]
+
+
+def facilitator(ev):
+    if ev.get("_source") == "submission":
+        return ev.get("host", "")
+    text = (ev.get("title", "") + " " + ev.get("desc", "")).replace("’", "'")
+    for g in KNOWN_GROUPS:
+        if g.lower() in text.lower():
+            return g
+    m = re.search(r"\bwith ([A-Z][\w'’&. ]{2,40})$", ev.get("title", ""))
+    if m:
+        return m.group(1).strip()
+    return ev.get("host", "")
+
+
+def within_window(ev):
+    try:
+        d = datetime.date.fromisoformat(ev["date"])
+    except (KeyError, ValueError):
+        return False
+    return TODAY <= d <= HORIZON
+
+
+def same_event(a, b):
+    """Two organizers sometimes list one event (venue + teacher both post it).
+    Same date + same street number + 3 shared title/venue words = duplicate."""
+    if a.get("date") != b.get("date"):
+        return False
+    na = re.match(r"\D*?(\d+)", a.get("loc", "") or "")
+    nb = re.match(r"\D*?(\d+)", b.get("loc", "") or "")
+    if not (na and nb and na.group(1) == nb.group(1)):
+        return False
+    wa = set(norm_title(a.get("title", "") + " " + a.get("loc", "")).split())
+    wb = set(norm_title(b.get("title", "") + " " + b.get("loc", "")).split())
+    return len(wa & wb) >= 4
+
+
+def merge(existing, scraped):
+    by_key = {norm_key(e.get("title", ""), e.get("date", "")): e for e in existing}
+    by_url = {(e.get("date"), e.get("url")): e for e in existing if e.get("url")}
+    by_sid = {e.get("_sid"): e for e in existing if e.get("_sid")}
+    added, filled = [], []
+    for s in scraped:
+        cur = (by_sid.get(s.get("_sid")) if s.get("_sid") else None) \
+            or by_url.get((s["date"], s.get("url"))) \
+            or by_key.get(norm_key(s["title"], s["date"])) \
+            or next((e for e in existing if same_event(e, s)), None)
+        if cur:
+            for f in ("url", "cost", "time", "desc", "host", "level", "via"):
+                if not cur.get(f) and s.get(f):
+                    cur[f] = s[f]
+                    filled.append(cur)
+            continue
+        s["_added"] = TODAY.isoformat()
+        existing.append(s)
+        by_key[norm_key(s["title"], s["date"])] = s
+        if s.get("url"):
+            by_url[(s["date"], s["url"])] = s
+        added.append(s)
+    return added, filled
+
+
+def main():
+    dry = "--dry-run" in sys.argv
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    existing = json.load(open(EVENTS_JSON, encoding="utf-8")) if os.path.exists(EVENTS_JSON) else []
+    before = len(existing)
+
+    scraped, report = [], []
+    for key, (label, fn) in SOURCES.items():
+        if only and key != only:
+            continue
+        try:
+            evs = [e for e in (fn() or []) if within_window(e)]
+            for e in evs:
+                e["host"] = facilitator(e)
+            scraped.extend(evs)
+            report.append("  OK    %-36s %2d upcoming" % (label, len(evs)))
+        except urllib.error.HTTPError as e:
+            report.append("  SKIP  %-36s HTTP %s" % (label, e.code))
+        except urllib.error.URLError as e:
+            report.append("  SKIP  %-36s network: %s" % (label, e.reason))
+        except Exception as e:  # noqa: BLE001 — never let one source kill the run
+            report.append("  SKIP  %-36s %s: %s" % (label, type(e).__name__, str(e)[:80]))
+
+    added, filled = merge(existing, scraped)
+    print("scrape %s (window to %s)" % (TODAY, HORIZON))
+    print("\n".join(report))
+    print("  scraped: %d  new: %d  gap-filled: %d" % (len(scraped), len(added), len(filled)))
+    for a in added:
+        print("     + %s  %-50s (%s)" % (a["date"], a["title"][:50], a["type"]))
+    if dry:
+        print("  DRY RUN: events.json not written")
+        return
+    existing.sort(key=lambda e: (e.get("date", ""), e.get("title", "")))
+    with open(EVENTS_JSON, "w", encoding="utf-8") as f:
+        json.dump(existing, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print("  wrote events.json (%d → %d)" % (before, len(existing)))
+
+
+if __name__ == "__main__":
+    main()
