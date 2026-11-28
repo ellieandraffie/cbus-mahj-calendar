@@ -1,4 +1,10 @@
 /**
+ * @OnlyCurrentDoc
+ * (Tells Google this script only touches THIS spreadsheet, so it asks for
+ *  "this spreadsheet only" instead of "all your Google Sheets".)
+ */
+
+/**
  * CBUS Mahj Calendar: submissions inbox (Google Apps Script web app)
  *
  * What it does
@@ -14,7 +20,11 @@
  *     confirm page first (so an email scanner "clicking" a link can't approve).
  *   - The public feed (?feed=approved) only returns public event fields:
  *     never the submitter's name or email.
- *   - Honeypot field + per-address rate limit to keep bots out.
+ *   - Honeypot field, per-address rate limit and a 30-per-day overall cap.
+ *   - Strangers can never make it email anyone but you: emails to submitters
+ *     go out only when YOU click Approve or Reject.
+ *   - Text starting with = + - @ is stored as plain text, so nobody can slip
+ *     a spreadsheet formula into your sheet.
  *
  * Setup: see SETUP.md in this folder.
  */
@@ -48,6 +58,10 @@ function doPost(e) {
   var n = Number(cache.get(rk) || 0);
   if (n >= 5) return text_('slow down');                    // max 5 submissions / address / hour
   cache.put(rk, String(n + 1), 3600);
+  var dk = 'day_' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
+  var today = Number(cache.get(dk) || 0);
+  if (today >= 30) return text_('busy');                    // max 30 submissions a day in total
+  cache.put(dk, String(today + 1), 21600);
 
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
@@ -60,7 +74,7 @@ function doPost(e) {
       url: /^https?:\/\//i.test(p.url || '') ? cap_(p.url, 300) : '', desc: cap_(p.desc, 800),
       name: cap_(p.name, 80), email: cap_(p.email, 120), reviewed: '', reason: ''
     };
-    sheet_().appendRow(COLS.map(function (c) { return row[c]; }));
+    sheet_().appendRow(COLS.map(function (c) { return plain_(row[c]); }));
     notifyOwner_(row);
   } finally { lock.releaseLock(); }
   return text_('ok');
@@ -195,6 +209,7 @@ function setStatus_(found, status, reason) {
 function ownerEmail_() {
   return PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || Session.getEffectiveUser().getEmail();
 }
+function plain_(v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v; }  // no formula injection
 function cap_(s, n) { s = String(s == null ? '' : s).trim(); return s.length > n ? s.slice(0, n) : s; }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
 function fmtDate_(d) { return d instanceof Date ? Utilities.formatDate(d, 'America/New_York', 'yyyy-MM-dd') : String(d || ''); }
