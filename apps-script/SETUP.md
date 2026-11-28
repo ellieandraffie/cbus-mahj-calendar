@@ -35,7 +35,7 @@ Keep the sheet unshared: anyone you give edit access could also edit the script.
    - Click **Deploy** and copy the **Web app URL** (ends in `/exec`).
 6. **Send Claude that URL.** Claude puts it in two places:
    - `SUBMIT_URL` in `index.html` (so the form posts to it)
-   - `submissions_feed` in `config.json` as `URL?feed=approved` (so the daily
+   - `submissions_feed` in `config.json` as `URL?feed=approved` (so the weekly
      refresh picks up the games you approved)
 7. **Test it:** submit a fake game on the site with your own email. You should get
    the review email; click **Approve**, then confirm, and you should get the

@@ -1,10 +1,10 @@
-name: Daily refresh
+name: Weekly refresh
 
-# Every morning: scrape sources + pull approved submissions, rebuild the page,
+# Every Monday morning: scrape sources + pull approved submissions, rebuild the page,
 # and commit only if something changed. Runs free on GitHub Actions (public repo).
 on:
   schedule:
-    - cron: "17 11 * * *"   # 11:17 UTC = 6:17am EST / 7:17am EDT
+    - cron: "17 11 * * 1"   # Mondays 11:17 UTC = 6:17am EST / 7:17am EDT
   workflow_dispatch: {}      # "Run workflow" button for an on-demand refresh
 
 permissions:
@@ -33,5 +33,5 @@ jobs:
           git config user.name "cbus-mahj-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Daily refresh: $(python3 -c 'import json;print(len(json.load(open("events.json"))))') events"
+          git commit -m "Weekly refresh: $(python3 -c 'import json;print(len(json.load(open("events.json"))))') events"
           git push

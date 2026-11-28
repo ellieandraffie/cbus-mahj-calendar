@@ -12,7 +12,7 @@ Built from the CBus Tech Calendar pattern, but it refreshes on **GitHub Actions*
 | Standing games | `recurring.json` | "Your regular table" cards. Add `"days":[2]` (0=Sun…6=Sat) + `"time"` + `"loc"` to also show it on the calendar every week. Use only for verified schedules. |
 | Scraper | `scrape.py` | Eventbrite + 7 library calendars + approved submissions. Never deletes; keeps hand edits. |
 | Build | `build.py` | Writes data, JSON-LD (SEO), refreshed date and sitemap into the page. |
-| Refresh | `.github/workflows/refresh.yml` | Daily 6:17am ET: scrape, build, commit if changed. Actions tab → "Run workflow" to refresh now. |
+| Refresh | `.github/workflows/refresh.yml` | Mondays 6:17am ET: scrape, build, commit if changed. Actions tab → "Run workflow" to refresh now. |
 | Inbox | `apps-script/Code.gs` | Form → Google Sheet → approve/reject emails. Setup: `apps-script/SETUP.md`. |
 
 ## Lauren's Instagram screenshots

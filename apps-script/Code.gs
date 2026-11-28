@@ -12,7 +12,7 @@
  *   2. The submission is saved to the "Submissions" tab of this Google Sheet,
  *      and the owner gets an email with the details + Approve / Reject buttons.
  *   3. Approve -> the submitter gets a "you're listed" email; the row is marked
- *      approved and appears in the public feed the daily site refresh reads.
+ *      approved and appears in the public feed the weekly (Monday) site refresh reads.
  *      Reject  -> the owner types a reason; the submitter gets it by email.
  *
  * Safety
@@ -121,12 +121,12 @@ function reviewLocked_(p) {
       to: r.email, name: SITE_NAME, replyTo: ownerEmail_(),
       subject: 'You\'re on the calendar: ' + oneLine_(r.title),
       htmlBody: mailWrap_('<p>Hi ' + esc_(r.name) + ',</p><p>Good news: <b>' + esc_(r.title) + '</b> (' + esc_(niceDate_(r.date)) +
-        ') is approved and will appear on <a href="' + SITE_URL + '">cbusmahjong.com</a> within a day.</p>' +
+        ') is approved and will appear on <a href="' + SITE_URL + '">cbusmahjong.com</a> within a week (the calendar updates on Mondays).</p>' +
         '<p>If anything changes (time, place or a cancellation), just reply to this email.</p><p>See you at the table!</p>')
     });
     var extra = r.repeats ? '<p class="note">This game repeats (“' + esc_(r.repeats) + '”). Only the first date is listed automatically. Ask Claude to add it as a weekly game.</p>' : '';
     return page_('Approved ✓', '<p><b>' + esc_(r.title) + '</b> is approved. ' + esc_(r.name) +
-      ' has been emailed. It will appear on the site at the next daily refresh.</p>' + extra);
+      ' has been emailed. It will appear on the site at the next Monday refresh. Want it sooner? GitHub → Actions → Weekly refresh → Run workflow.</p>' + extra);
   }
 
   // reject

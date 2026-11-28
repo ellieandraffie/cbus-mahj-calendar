@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scrape.py: daily event scraper for the CBUS Mahj Calendar (cbusmahjong.com).
+scrape.py: weekly event scraper for the CBUS Mahj Calendar (cbusmahjong.com).
 
 Pulls upcoming (~3 months) Central Ohio mahjong events, normalizes them into the
 events.json shape, classifies each by type, dedupes against events.json, and
@@ -41,7 +41,7 @@ CONFIG_JSON = os.path.join(HERE, "config.json")
 TODAY = datetime.date.today()
 HORIZON = TODAY + datetime.timedelta(days=95)
 UA = ("Mozilla/5.0 (compatible; CBusMahjBot/1.0; +https://cbusmahjong.com) "
-      "daily community mahjong calendar")
+      "weekly community mahjong calendar")
 
 # Columbus metro (~45 min). Cincinnati/Dayton-area towns that show up in
 # Eventbrite's "near Columbus" results (Mason, Loveland…) are dropped.
