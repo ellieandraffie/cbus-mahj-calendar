@@ -83,7 +83,6 @@ nav a:hover::after,nav a:focus-visible::after{transform:scaleX(1)}
 .tiles figure{margin:0;transition:transform .2s}
 .tiles figure:nth-child(odd){transform:rotate(-2deg)}
 .tiles figure:nth-child(even){transform:rotate(1.5deg) translateY(6px)}
-.tiles figure:hover{transform:translateY(-6px) rotate(0)}
 
 /* ---- ticker ---- */
 .ticker{background:var(--green);color:#fff;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);overflow:hidden;white-space:nowrap}
@@ -237,6 +236,76 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
   .list{padding:16px}
   .list-body{padding:4px 14px 10px}
 }
+
+/* ================= Design system v2 (with Luna) =================
+   Three visual vocabularies that never overlap:
+   1. ACTIONS are pills (fully rounded): buttons, filter toggles, event links, day picks.
+   2. CONTENT sits on flat cards: thin warm rules, no shadows.
+   3. DECORATION is mahjong tiles with red stacked backs: illustration only, never clickable. */
+:root{--rule:#DCCFBA;--felt:#2E7A64}
+.tiles{pointer-events:none}
+.tiles figure{transition:none}
+/* 1. actions */
+.btn{border-radius:999px;border:2px solid var(--red-deep);background:var(--red);color:#fff;box-shadow:none;padding:0 24px;text-transform:none;font:700 16px/1 var(--body);letter-spacing:.01em}
+.btn::after{content:"→";transition:transform .15s}
+.btn:hover{background:var(--red-deep);transform:none;box-shadow:none}
+.btn:hover::after{transform:translateX(3px)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--red-deep)}
+.btn.ghost:hover{background:var(--red-deep);color:#fff}
+nav a{border:0;border-radius:999px;padding:12px 16px}
+nav a::after{left:16px;right:16px;bottom:7px}
+nav a:hover,nav a:focus-visible{background:var(--cream-2);box-shadow:none;color:var(--red-deep)}
+.filters button{border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);text-transform:none;font:600 14px/1 var(--body);letter-spacing:0;padding:0 16px;color:var(--ink-2)}
+.filters button:hover{border-color:var(--green);color:var(--ink)}
+.filters button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.filters button[aria-pressed="true"] .sw{border-color:#fff}
+.filters button[aria-pressed="false"]{opacity:1;text-decoration:none}
+.go,.ev a.more{border-radius:22px;background:transparent;color:var(--red-deep);border:2px solid var(--red-deep);padding:8px 16px}
+.go small{color:var(--ink-2)}
+.go:hover,.ev a.more:hover{background:var(--red-deep);color:#fff}
+.go:hover small,.ev a.more:hover small{color:#fff}
+.list-head button{border-radius:999px;border:1.5px solid var(--ink);color:var(--ink);padding:9px 16px}
+.list-head button:hover{background:var(--ink);color:#fff}
+/* 2. content: flat cards */
+.tag,.label{box-shadow:none;border:0;border-radius:4px}
+.callout{border:0;border-left:5px solid var(--red);box-shadow:none;border-radius:0 12px 12px 0}
+.board{border:1px solid var(--rule);box-shadow:none;border-radius:14px 14px 12px 12px;overflow:hidden;border-bottom:12px solid var(--red-deep)} /* the rack: lip along the bottom */
+.board .row.head{background:var(--red-deep);color:var(--cream)}
+.board .row{border-top-color:#EAE0CF}
+.tilecard{border:1px solid var(--rule);box-shadow:none;border-radius:16px;padding-top:20px}
+.tilecard .ic{width:30px;height:39px;margin-bottom:12px}
+.tilecard a{text-decoration:underline;text-underline-offset:3px}
+form.card{border:0;box-shadow:none;border-radius:18px;background:#FFFBF3;border-top:10px solid var(--green)}
+form input,form select,form textarea{border:1.5px solid #CDBFA8;border-radius:8px}
+form input:focus,form select:focus,form textarea:focus{border-color:var(--green);outline:3px solid rgba(46,122,100,.25);outline-offset:0}
+.sec-n{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 0 0;padding-bottom:8px;border-bottom:2px solid currentColor;font:700 14px/1 var(--body);text-transform:uppercase;letter-spacing:.06em}
+.sec-n b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:13px}
+.sec-n span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-2)}
+.sec-n.r{color:var(--red-deep)}.sec-n.r b{background:var(--red)}
+.sec-n.g{color:var(--green-deep)}.sec-n.g b{background:var(--green)}
+.sec-n.k{color:var(--ink)}.sec-n.k b{background:var(--ink)}
+/* the calendar: a felt mat beside a flat card */
+.cal{border:0;box-shadow:none;background:none;gap:24px;grid-template-columns:400px 1fr;align-items:start}
+.month{background:var(--felt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");border:0;border-radius:18px;color:var(--cream);padding:30px 26px}
+.month::before{content:"";position:absolute;inset:9px;border:1.5px dashed rgba(246,239,227,.35);border-radius:12px;pointer-events:none}
+.month-head h3{color:var(--cream)}
+.month-head button{border-radius:50%;border:2px solid var(--cream);background:transparent;color:var(--cream)}
+.month-head button:hover{background:var(--cream);color:var(--felt)}
+.grid .dow{color:rgba(246,239,227,.85)}
+.day{aspect-ratio:1;color:var(--cream);border-radius:50%;font-size:16px;font-weight:600}
+.day:hover{background:rgba(246,239,227,.16)}
+.day.past{color:rgba(246,239,227,.5)}
+.day[aria-pressed="true"]{background:var(--cream);color:var(--ink)}
+.day .nuts{background:var(--cream);border-radius:6px;padding:2px 3px;height:auto}
+.day .nuts:empty{display:none}
+.day .nuts i{box-shadow:none}
+.month .legend{color:rgba(246,239,227,.9)}
+.month .leafdeco{color:#F6EFE3;opacity:.1}
+.list{padding:0}
+.list-head h3{color:var(--ink)}
+.list-body{border:1px solid var(--rule);border-radius:18px;max-height:700px}
+@media (max-width:980px){.cal{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -294,7 +363,7 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
       <li><a href="#calendar">Calendar</a></li>
       <li><a href="#standing">Weekly games</a></li>
     </ul></nav>
-    <a class="btn" href="#submit">Submit a game [+]</a>
+    <a class="btn" href="#submit">Submit a game</a>
   </div>
 </header>
 
@@ -364,7 +433,7 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
         </div>
         <div class="grid" id="grid"></div>
         <p class="legend">Each buckeye under a date is a game. Colors match the filters.</p>
-        <svg class="leafdeco" viewBox="-50 -50 100 100" style="color:#2E7A64" aria-hidden="true"><use href="#leaf"/></svg>
+        <svg class="leafdeco" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#leaf"/></svg>
       </div>
       <div class="list">
         <div class="list-head"><h3 id="listTitle">This month</h3><button type="button" id="clearDay" hidden>Show whole month</button></div>
@@ -397,6 +466,7 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
       </ol>
     </div>
     <form class="card" id="subForm" novalidate>
+      <p class="sec-n r"><b>1</b>The game</p>
       <div class="full"><label for="f_title">Event name</label><input id="f_title" name="title" required maxlength="120" placeholder="e.g. Tuesday Open Play at Cartridge Brewing"></div>
       <div><label for="f_type">Type</label>
         <select id="f_type" name="type" required>
@@ -404,6 +474,7 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
         </select></div>
       <div><label for="f_level">Skill level</label>
         <select id="f_level" name="level"><option>All levels</option><option>Beginners</option><option>Knows the basics</option><option>Experienced</option></select></div>
+      <p class="sec-n g"><b>2</b>When &amp; where</p>
       <div><label for="f_date">Date</label><input id="f_date" name="date" type="date" required></div>
       <div><label for="f_time">Start – end time</label><input id="f_time" name="time" required maxlength="40" placeholder="6:00pm – 8:30pm"></div>
       <div class="full"><label for="f_repeat">Repeats? <span class="opt">(optional)</span></label><input id="f_repeat" name="repeats" maxlength="120" placeholder="e.g. Every Tuesday, or 1st Sunday of the month"></div>
@@ -413,7 +484,7 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
       <div><label for="f_host">Hosted by</label><input id="f_host" name="host" maxlength="100" placeholder="Club, teacher or business"></div>
       <div class="full"><label for="f_url">Link to sign up or learn more <span class="opt">(optional)</span></label><input id="f_url" name="url" type="url" maxlength="300" placeholder="https://"></div>
       <div class="full"><label for="f_desc">Anything players should know? <span class="opt">(optional)</span></label><textarea id="f_desc" name="desc" maxlength="800" placeholder="Bring your 2026 card, sets provided, RSVP needed…"></textarea></div>
-      <p class="sub full">About you (never shown on the site)</p>
+      <p class="sec-n k"><b>3</b>About you <span>· never shown on the site</span></p>
       <div><label for="f_name">Your name</label><input id="f_name" name="name" required maxlength="80" autocomplete="name"></div>
       <div><label for="f_email">Your email</label><input id="f_email" name="email" type="email" required maxlength="120" autocomplete="email"></div>
       <div class="hp" aria-hidden="true"><label for="f_web">Leave this empty</label><input id="f_web" name="website" tabindex="-1" autocomplete="off"></div>
@@ -618,7 +689,8 @@ footer .fine{margin-top:34px;font:12px/1.6 var(--mono);text-transform:uppercase;
   function renderStanding(){
     document.getElementById("standingCards").innerHTML=RECURRING.map(function(r){
       var t=typ(r.type),u=safeUrl(r.url);
-      var icon=r.type==="lesson"||r.type==="guided"?'<svg class="ic" style="color:'+t.color+'"><use href="#leaf"/></svg>':'<svg class="ic"><use href="#nut"/></svg>';
+      var face=(r.type==="lesson"||r.type==="guided")?'<use href="#leaf" x="24" y="22" width="62" height="72" style="color:#2E7A64"/>':'<use href="#nut" x="28" y="32" width="52" height="52"/>';
+      var icon='<svg class="ic" viewBox="0 0 100 130" aria-hidden="true"><use href="#tilebody"/>'+face+'</svg>';
       return '<article class="tilecard">'+icon+'<h3>'+esc(r.title)+'</h3><div class="when">'+esc(r.when||"")+'</div><p>'+esc(r.note||"")+'</p>'+
         (u?'<a href="'+esc(u)+'" target="_blank" rel="noopener" title="Opens '+esc(domain(u))+' in a new tab">'+esc(r.linkText||"Visit their page")+' '+EXT+'<span class="sr-only"> (opens in a new tab)</span></a>':'')+
         (r.confirm?'<span class="confirm">Schedule from public listings · confirm with host</span>':'')+'</article>';
