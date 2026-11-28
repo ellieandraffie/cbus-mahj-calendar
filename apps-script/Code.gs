@@ -32,6 +32,7 @@
 var SITE_NAME = 'CBUS Mahj Calendar';
 var SITE_URL = 'https://cbusmahjong.com';
 var SHEET = 'Submissions';
+var DAILY_CAP = 30;  // max submissions (and so review emails to you) per day
 var COLS = ['id', 'token', 'received', 'status', 'title', 'type', 'level', 'date', 'time',
             'repeats', 'venue', 'address', 'cost', 'host', 'url', 'desc', 'name', 'email',
             'reviewed', 'reason'];
@@ -58,13 +59,17 @@ function doPost(e) {
   var n = Number(cache.get(rk) || 0);
   if (n >= 5) return text_('slow down');                    // max 5 submissions / address / hour
   cache.put(rk, String(n + 1), 3600);
-  var dk = 'day_' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
-  var today = Number(cache.get(dk) || 0);
-  if (today >= 30) return text_('busy');                    // max 30 submissions a day in total
-  cache.put(dk, String(today + 1), 21600);
 
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
+    // Hard daily cap, kept in Script Properties (persistent, unlike the cache)
+    // and checked inside the lock so parallel requests can't slip past it.
+    // This is the ceiling on review emails a stranger can trigger: 30 a day, all to you.
+    var props = PropertiesService.getScriptProperties();
+    var dk = 'day_' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd');
+    var today = Number(props.getProperty(dk) || 0);
+    if (today >= DAILY_CAP) return text_('busy');
+    props.setProperty(dk, String(today + 1));
     var row = {
       id: 'S' + Utilities.formatDate(new Date(), 'America/New_York', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10),
       token: Utilities.getUuid(), received: new Date(), status: 'pending',
@@ -89,6 +94,11 @@ function doGet(e) {
 
 // ---------------------------------------------------------------- review flow
 function review_(p) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { return reviewLocked_(p); } finally { lock.releaseLock(); }
+}
+
+function reviewLocked_(p) {
   var found = findRow_(p.id);
   if (!found || found.row.token !== p.t) return page_('Link not valid', '<p>This review link is not valid or has expired.</p>');
   var r = found.row;
@@ -109,7 +119,7 @@ function review_(p) {
     setStatus_(found, 'approved', '');
     MailApp.sendEmail({
       to: r.email, name: SITE_NAME, replyTo: ownerEmail_(),
-      subject: 'You\'re on the calendar: ' + r.title,
+      subject: 'You\'re on the calendar: ' + oneLine_(r.title),
       htmlBody: mailWrap_('<p>Hi ' + esc_(r.name) + ',</p><p>Good news: <b>' + esc_(r.title) + '</b> (' + esc_(niceDate_(r.date)) +
         ') is approved and will appear on <a href="' + SITE_URL + '">cbusmahjong.com</a> within a day.</p>' +
         '<p>If anything changes (time, place or a cancellation), just reply to this email.</p><p>See you at the table!</p>')
@@ -132,7 +142,7 @@ function review_(p) {
   setStatus_(found, 'rejected', reason);
   MailApp.sendEmail({
     to: r.email, name: SITE_NAME, replyTo: ownerEmail_(),
-    subject: 'About your listing: ' + r.title,
+    subject: 'About your listing: ' + oneLine_(r.title),
     htmlBody: mailWrap_('<p>Hi ' + esc_(r.name) + ',</p><p>Thanks for submitting <b>' + esc_(r.title) + '</b> to the CBUS Mahj Calendar.</p>' +
       '<p>' + esc_(reason).replace(/\n/g, '<br>') + '</p><p>Questions? Just reply to this email.</p>')
   });
@@ -148,11 +158,12 @@ function notifyOwner_(r) {
   };
   MailApp.sendEmail({
     to: ownerEmail_(), name: SITE_NAME, replyTo: r.email,
-    subject: 'New mahj game to review: ' + r.title + ' (' + niceDate_(r.date) + ')',
+    subject: 'New mahj game to review: ' + oneLine_(r.title) + ' (' + niceDate_(r.date) + ')',
     htmlBody: mailWrap_('<p>A new game was submitted to cbusmahjong.com.</p>' + details_(r) +
-      '<p style="margin-top:22px">' + btn('Approve', base + '?a=approve' + q, '#2E7A64') +
+      '<p style="margin-top:22px">' + btn('Approve', base + '?a=approve' + q, '#24466E') +
       btn('Reject with reason', base + '?a=reject' + q, '#B8312F') + '</p>' +
-      '<p style="color:#5A4A43;font-size:13px">Reply to this email to write to the submitter directly.</p>')
+      '<p style="color:#5A4A43;font-size:13px">Reply to this email to write to the submitter directly. ' +
+        'Before approving, check the link and email look legitimate: approving sends that address an email from you.</p>')
   });
 }
 
@@ -209,6 +220,7 @@ function setStatus_(found, status, reason) {
 function ownerEmail_() {
   return PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || Session.getEffectiveUser().getEmail();
 }
+function oneLine_(s) { return String(s || '').replace(/[\r\n]+/g, ' ').slice(0, 120); }
 function plain_(v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v; }  // no formula injection
 function cap_(s, n) { s = String(s == null ? '' : s).trim(); return s.length > n ? s.slice(0, n) : s; }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
