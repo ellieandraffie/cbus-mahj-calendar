@@ -704,7 +704,7 @@ header.nav .btn{white-space:nowrap}
     var u=safeUrl(o.url); if(!u) return "";
     var d=domain(u);
     return '<a class="'+cls+'" href="'+esc(u)+'" target="_blank" rel="noopener" title="Opens '+esc(d)+' in a new tab">'+
-      '<b>Event page '+EXT+'</b><small>on '+esc(d)+'</small>'+
+      '<b>Event page '+EXT+'</b>'+
       '<span class="sr-only">: '+esc(o.title)+', opens '+esc(d)+' in a new tab</span></a>';
   }
   function hostLine(o){
