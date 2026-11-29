@@ -24,7 +24,8 @@ Manual entries are never overwritten by the scraper.
 - Eventbrite search "mahjong" near Columbus (Cincinnati-area results are filtered out)
 - LibNet library calendars: Community Library (Sunbury), Delaware County, Upper Arlington,
   Grandview Heights, Plain City, Pickerington, Marysville
-- **Not scrapable:** Columbus Mahjong Society's site (bot check: we don't fight those),
+- Columbus Mahjong Society: event sitemap + JSON-LD on each event page (needs normal Accept headers; if their bot check ever blocks us, the source is skipped and logged).
+- **Not scrapable:**
   Instagram, Facebook groups. These are cards in `recurring.json` + screenshots.
 - Columbus Metropolitan Library, Worthington and Westerville libraries are on other
   platforms and not wired up yet.

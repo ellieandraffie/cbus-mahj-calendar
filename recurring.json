@@ -4,10 +4,9 @@
     "type": "lesson",
     "host": "Columbus Mahjong Society",
     "when": "Several games a week · see their calendar",
-    "note": "Mahj 101 & 102 classes ($25), guided play and free open play at taverns, wineries and coffee shops in Hilliard, Westerville, Upper Arlington and Dublin.",
+    "note": "Mahj 101 & 102 classes, guided play and open play at taverns, wineries and coffee shops in Hilliard, Westerville, Upper Arlington and Dublin. Their dated games are on the calendar above.",
     "url": "https://www.columbusmahjongsociety.com/event-list",
-    "linkText": "Their event calendar",
-    "confirm": true
+    "linkText": "Their event calendar"
   },
   {
     "title": "Columbus JCC Open Play",

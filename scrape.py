@@ -16,6 +16,7 @@ writes the merged list back. Same rules as the CBus Tech Calendar scraper:
 
 Sources (all plain HTTP, stdlib only, nothing to install):
   eventbrite   Eventbrite search "mahjong" near Columbus (schema.org JSON-LD)
+  cms          Columbus Mahjong Society (Wix event sitemap + JSON-LD)
   libnet:*     Library calendars on the Communico/LibNet platform (JSON API)
   submissions  Approved organizer submissions from the Google Apps Script feed
 
@@ -97,8 +98,11 @@ def norm_key(title, date):
     return date + "|" + norm_title(title)[:40]
 
 
-def fetch(url, timeout=25, accept="text/html,application/json,*/*"):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+def fetch(url, timeout=25, accept="text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8"):
+    # Normal browser-style Accept headers (with our honest bot User-Agent):
+    # some Wix/Cloudflare sites show a "Checking your request" page without them.
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept,
+                                               "Accept-Language": "en-US,en;q=0.9"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -288,7 +292,73 @@ def src_submissions():
     return out
 
 
+def src_cms():
+    """Columbus Mahjong Society (Wix). Its event sitemap lists every event page,
+    and each page carries schema.org Event JSON-LD (time, venue, full address,
+    prices). robots.txt allows crawling; we fetch politely, a second apart."""
+    import time
+    base = "https://www.columbusmahjongsociety.com"
+    sm = fetch(base + "/event-pages-sitemap.xml")
+    if "Checking Your Request" in sm:
+        raise RuntimeError("bot check page")
+    urls = []
+    for m in re.finditer(r"<url>\s*<loc>([^<]+/event-details/[^<]+)</loc>\s*<lastmod>(\d{4}-\d\d-\d\d)", sm):
+        # skip pages untouched for 6+ months: those events are long over
+        if datetime.date.fromisoformat(m.group(2)) >= TODAY - datetime.timedelta(days=180):
+            urls.append(html.unescape(m.group(1)))
+    out = []
+    for u in urls[:60]:
+        time.sleep(1)
+        try:
+            page = fetch(u)
+        except Exception:  # noqa: BLE001 — one bad page shouldn't drop the rest
+            continue
+        for m in re.finditer(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+            try:
+                ev = json.loads(m.group(1))
+            except ValueError:
+                continue
+            if not isinstance(ev, dict) or ev.get("@type") != "Event" or not ev.get("startDate"):
+                continue
+            if "Cancelled" in str(ev.get("eventStatus", "")):
+                continue
+            st, en = ev["startDate"], ev.get("endDate", "")
+            date = st[:10]
+            time_txt = "See event page"
+            if "T" in st:
+                time_txt = fmt_hm(int(st[11:13]), int(st[14:16]))
+                if en[:10] == date and "T" in en:
+                    time_txt += " – " + fmt_hm(int(en[11:13]), int(en[14:16]))
+            loc = ev.get("location") or {}
+            addr = loc.get("address") if isinstance(loc, dict) else ""
+            if isinstance(addr, dict):
+                addr = ", ".join(x for x in [addr.get("streetAddress"), addr.get("addressLocality")] if x)
+            venue = clean(loc.get("name"), 80) if isinstance(loc, dict) else ""
+            loc_txt = ", ".join(x for x in [venue, clean(addr, 120)] if x)
+            offers = ev.get("offers") or {}
+            lo, hi = offers.get("lowPrice") or offers.get("price"), offers.get("highPrice")
+            if lo is not None and float(lo or 0) == 0 and not hi:
+                cost = "Free"
+            elif lo:
+                cost = "$%g" % float(lo) + ("–$%g" % float(hi) if hi and float(hi) != float(lo) else "")
+            else:
+                cost = ""
+            name = clean(html.unescape(ev.get("name", "")), 140)
+            desc = clean(html.unescape(ev.get("description", "")), 300)
+            if en[:10] and en[:10] != date:
+                desc = (desc + " " if desc else "") + "Runs %s to %s; see the event page." % (date, en[:10])
+            out.append({
+                "date": date, "title": name, "type": classify(name, desc),
+                "time": time_txt, "loc": loc_txt, "desc": desc, "url": u,
+                "cost": cost, "free": cost == "Free",
+                "host": "Columbus Mahjong Society", "via": "Columbus Mahjong Society website",
+                "_source": "cms",
+            })
+    return out
+
+
 SOURCES = {"eventbrite": ("Eventbrite", src_eventbrite),
+           "cms": ("Columbus Mahjong Society", src_cms),
            "submissions": ("Organizer submissions", src_submissions)}
 for _sub, (_label, _town) in LIBNET.items():
     SOURCES["libnet:" + _sub] = (_label, (lambda s: (lambda: src_libnet(s)))(_sub))
