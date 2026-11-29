@@ -158,6 +158,15 @@ def _address(loc):
     return addr
 
 
+# Organizer home pages we know for sure (Google: organizer.url is recommended).
+# Only real, verified pages; unknown hosts simply go without.
+ORG_URLS = {
+    "Columbus Mahjong Society": "https://www.columbusmahjongsociety.com/",
+    "North Columbus Mahjong Meetup": "https://www.facebook.com/groups/1329185362101570/",
+    "Columbus Mahjong Social": "https://www.instagram.com/cbusmahjsocial/",
+}
+
+
 def _place(loc):
     """schema.org Place from "Venue, 123 Street, City": venue name as the
     name, the numbered part as streetAddress. Google's event listings need a
@@ -204,6 +213,8 @@ def jsonld_events(events):
         item["image"] = "https://cbusmahjong.com/og-image.png"
         if e.get("host"):
             item["organizer"] = {"@type": "Organization", "name": e["host"]}
+            if ORG_URLS.get(e["host"]):
+                item["organizer"]["url"] = ORG_URLS[e["host"]]
         # Offers: only emit when price is ACTUALLY known — either explicitly
         # free, or a real number. An unstated cost is not the same thing as
         # "$0", so we omit the offers field entirely rather than guess; wrong
