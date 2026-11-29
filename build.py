@@ -105,7 +105,7 @@ METRO_CITIES = [
     "New Albany", "Dublin", "Westerville", "Lewis Center", "Hilliard", "Delaware",
     "Upper Arlington", "Canal Winchester", "Worthington", "Powell", "Gahanna",
     "Grove City", "Reynoldsburg", "Bexley", "Grandview Heights", "Marysville",
-    "Pickerington", "Plain City",
+    "Pickerington", "Plain City", "Sunbury",
 ]
 
 _TIME_RE = re.compile(r"(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\b|(\d{1,2})(?::(\d{2}))?(?=\s*[–—-])", re.I)
@@ -158,6 +158,20 @@ def _address(loc):
     return addr
 
 
+def _place(loc):
+    """schema.org Place from "Venue, 123 Street, City": venue name as the
+    name, the numbered part as streetAddress. Google's event listings need a
+    real venue name + address, not the street repeated as the name."""
+    parts = [p.strip() for p in (loc or "").split(",") if p.strip()]
+    parts = [p for p in parts if p.lower().rstrip(".") not in ("inc", "llc", "ltd", "co")]
+    street = next((p for p in parts if re.match(r"\d", p)), "")
+    names = [p for p in parts if p != street and not any(p.lower() == c.lower() for c in METRO_CITIES + ["Columbus", "Sunbury"])]
+    addr = _address(loc)
+    if street:
+        addr["streetAddress"] = street
+    return {"@type": "Place", "name": names[0] if names else (street or "Columbus, OH"), "address": addr}
+
+
 def jsonld_events(events):
     """Build a schema.org Event list from events.json for SEO/AEO purposes.
 
@@ -175,11 +189,7 @@ def jsonld_events(events):
             "startDate": e.get("date"),
             "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
             "eventStatus": "https://schema.org/EventScheduled",
-            "location": {
-                "@type": "Place",
-                "name": (e.get("loc") or "Columbus, OH").split(",")[0],
-                "address": _address(e.get("loc")),
-            },
+            "location": _place(e.get("loc")),
             "description": e.get("desc") or e.get("title"),
         }
         # Full date-time with Eastern offset when the time is parseable (Google
@@ -191,6 +201,7 @@ def jsonld_events(events):
                 item["endDate"] = _iso(e["date"], times[1])
         if e.get("url"):
             item["url"] = e["url"]
+        item["image"] = "https://cbusmahjong.com/og-image.png"
         if e.get("host"):
             item["organizer"] = {"@type": "Organization", "name": e["host"]}
         # Offers: only emit when price is ACTUALLY known — either explicitly
