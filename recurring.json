@@ -44,5 +44,14 @@
     "note": "Open play evenings at Wyandotte Winery and Coast Wine House, plus Mahj 101/102 at Bada Bean in Italian Village. Dated events appear on the calendar.",
     "url": "https://www.eventbrite.com/d/oh--columbus/cap-city-mahj/",
     "linkText": "Search Eventbrite"
+  },
+  {
+    "title": "DrinkUp PC Mahjong Tuesdays",
+    "type": "social",
+    "host": "DrinkUp PC",
+    "when": "Tuesdays · see their weekly “Happenings” post",
+    "note": "Mahjong at a Plain City soda shop, posted each week in their Drink Up Happenings schedule (recently 12:30pm and 6pm).",
+    "url": "https://www.instagram.com/drinkuppc/",
+    "linkText": "@drinkuppc"
   }
 ]

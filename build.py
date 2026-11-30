@@ -164,6 +164,8 @@ ORG_URLS = {
     "Columbus Mahjong Society": "https://www.columbusmahjongsociety.com/",
     "North Columbus Mahjong Meetup": "https://www.facebook.com/groups/1329185362101570/",
     "Columbus Mahjong Social": "https://www.instagram.com/cbusmahjsocial/",
+    "DrinkUp PC": "https://www.drinkuppc.com/",
+    "Let's Get Mahj'd": "https://www.instagram.com/letsgetmahjd/",
 }
 
 
