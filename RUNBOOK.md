@@ -13,6 +13,7 @@ Built from the CBus Tech Calendar pattern, but it refreshes on **GitHub Actions*
 | Scraper | `scrape.py` | Eventbrite + 7 library calendars + approved submissions. Never deletes; keeps hand edits. |
 | Build | `build.py` | Writes data, JSON-LD (SEO), refreshed date and sitemap into the page. |
 | Refresh | `.github/workflows/refresh.yml` | Mondays 6:17am ET: scrape, build, commit if changed. Actions tab → "Run workflow" to refresh now. |
+| Instagram post | `make_carousel.py` | Builds the weekly "This week at the table" carousel (1080x1350 PNGs + caption) into `social/<monday>/` (git-ignored). Draft only; Lauren posts. Run by the Monday scheduled task, or `python3 make_carousel.py --week YYYY-MM-DD`. Add confirmed Instagram handles to `HANDLES`. |
 | Inbox | `apps-script/Code.gs` | Form → Google Sheet → approve/reject emails. Setup: `apps-script/SETUP.md`. |
 
 ## Lauren's Instagram screenshots
