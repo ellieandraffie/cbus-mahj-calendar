@@ -275,6 +275,21 @@
     "_added": "2026-11-27"
   },
   {
+    "date": "2027-01-18",
+    "title": "Mahj & Mingle",
+    "type": "social",
+    "time": "6pm – 8pm",
+    "loc": "Pinot's Palette, 6381 Sawmill Rd, Dublin, OH 43017, USA",
+    "desc": "",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-mingle",
+    "cost": "",
+    "free": false,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-07"
+  },
+  {
     "date": "2027-01-19",
     "title": "Mahjong Group",
     "type": "open",
@@ -290,6 +305,21 @@
     "_added": "2026-11-27"
   },
   {
+    "date": "2027-01-25",
+    "title": "Mahj & Mingle",
+    "type": "social",
+    "time": "6pm – 8pm",
+    "loc": "Pinot's Palette, 6381 Sawmill Rd, Dublin, OH 43017, USA",
+    "desc": "",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-mingle-2",
+    "cost": "",
+    "free": false,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-07"
+  },
+  {
     "date": "2027-01-28",
     "title": "Let’s Get Mahj’d: Mahjong 101",
     "type": "lesson",
@@ -302,6 +332,20 @@
     "via": "Eventbrite",
     "_source": "eventbrite",
     "_added": "2026-11-27"
+  },
+  {
+    "date": "2027-01-30",
+    "title": "Mahjong for a Meaningful Mission",
+    "type": "social",
+    "time": "9am – 3:30pm",
+    "loc": "St Paul Lutheran Church, 4686 East Walnut Street, Westerville",
+    "desc": "Join us for a fun day of Mahjong where every tile you play helps make a difference!",
+    "url": "https://www.eventbrite.com/e/mahjong-for-a-meaningful-mission-registration-2005603441884",
+    "cost": "",
+    "host": "Marilyn Lundquist",
+    "via": "Eventbrite",
+    "_source": "eventbrite",
+    "_added": "2026-12-07"
   },
   {
     "date": "2027-02-01",
