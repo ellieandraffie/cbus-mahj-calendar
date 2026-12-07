@@ -340,7 +340,12 @@ def src_cms():
             if lo is not None and float(lo or 0) == 0 and not hi:
                 cost = "Free"
             elif lo:
-                cost = "$%g" % float(lo) + ("–$%g" % float(hi) if hi and float(hi) != float(lo) else "")
+                # Their listed prices include a 2.5% booking fee ($15 -> $15.38).
+                # Show the ticket price the society advertises (Lauren, 2026-12-07).
+                def nofee(p):
+                    p = float(p) / 1.025
+                    return round(p) if abs(p - round(p)) < 0.02 else round(p, 2)
+                cost = "$%g" % nofee(lo) + ("–$%g" % nofee(hi) if hi and float(hi) != float(lo) else "")
             else:
                 cost = ""
             name = clean(html.unescape(ev.get("name", "")), 140)
