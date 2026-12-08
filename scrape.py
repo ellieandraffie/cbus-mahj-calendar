@@ -349,6 +349,8 @@ def src_cms():
             else:
                 cost = ""
             name = clean(html.unescape(ev.get("name", "")), 140)
+            if not cost and re.search(r"\bfree\b", name, re.I):
+                cost = "Free"
             desc = clean(html.unescape(ev.get("description", "")), 300)
             if en[:10] and en[:10] != date:
                 desc = (desc + " " if desc else "") + "Runs %s to %s; see the event page." % (date, en[:10])
@@ -406,6 +408,10 @@ def same_event(a, b):
     """Two organizers sometimes list one event (venue + teacher both post it).
     Same date + same street number + 3 shared title/venue words = duplicate."""
     if a.get("date") != b.get("date"):
+        return False
+    # One source listing two things at one venue is two events (e.g. paid Guided
+    # Play and Free Open Play at Otie's, same night), not a duplicate.
+    if a.get("_source") and a.get("_source") == b.get("_source") and a.get("url") != b.get("url"):
         return False
     na = re.match(r"\D*?(\d+)", a.get("loc", "") or "")
     nb = re.match(r"\D*?(\d+)", b.get("loc", "") or "")

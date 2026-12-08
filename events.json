@@ -101,6 +101,21 @@
   },
   {
     "date": "2026-12-08",
+    "title": "Free Open Play at Otie's",
+    "type": "open",
+    "time": "6pm – 8pm",
+    "loc": "Otie's Tavern & Grill, 5344 Center St, Hilliard, OH 43026, USA",
+    "desc": "No RSVP required but it is appreciated and helps other players see how many are attending.",
+    "url": "https://www.columbusmahjongsociety.com/event-details/free-open-play-at-oties-3",
+    "cost": "Free",
+    "free": true,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-08"
+  },
+  {
+    "date": "2026-12-08",
     "title": "Guided Play at Otie's (location has stairs)",
     "type": "guided",
     "time": "6pm – 8pm",
