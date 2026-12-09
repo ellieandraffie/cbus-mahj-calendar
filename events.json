@@ -127,22 +127,37 @@
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-11-29"
+    "_added": "2026-12-08"
   },
   {
     "date": "2026-12-10",
-    "title": "Mahj at Family Room Coffee & Bake Shop (Mahj 101 Dec 10 &/or Mahj 102 Dec 11)",
+    "title": "Mahj 101 at Family Room Coffee & Bake Shop",
     "type": "lesson",
-    "time": "6:30pm",
+    "time": "6:30pm – 8:30pm",
     "loc": "Family Room Coffee & Bake Shop, 545 S. Otterbein Ave., Westerville, OH 43081",
-    "desc": "Sign up for Mahj 101, Mahj 102 or Both! Runs 2026-12-10 to 2026-12-11; see the event page.",
-    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-at-family-room-coffee-bake-shop-mahj-101-dec-10-or-mahj-102-dec-11",
-    "cost": "$25–$40",
+    "desc": "Sign up for Mahj 101, Mahj 102 or Both! Bundle: Mahj 101 & 102 (Dec 10 & 11): $40.",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-at-family-room-coffee-bake-shop-mahj-101-dec-10-or-mahj-102-dec-11#mahj-101-2026-12-10",
+    "cost": "$25",
     "free": false,
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-11-29"
+    "_added": "2026-12-08"
+  },
+  {
+    "date": "2026-12-11",
+    "title": "Mahj 102 at Family Room Coffee & Bake Shop",
+    "type": "lesson",
+    "time": "6:30pm – 8:30pm",
+    "loc": "Family Room Coffee & Bake Shop, 545 S. Otterbein Ave., Westerville, OH 43081",
+    "desc": "Sign up for Mahj 101, Mahj 102 or Both! Bundle: Mahj 101 & 102 (Dec 10 & 11): $40.",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-at-family-room-coffee-bake-shop-mahj-101-dec-10-or-mahj-102-dec-11#mahj-102-2026-12-11",
+    "cost": "$25",
+    "free": false,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-08"
   },
   {
     "date": "2026-12-12",
@@ -160,19 +175,63 @@
     "_added": "2026-11-27"
   },
   {
-    "date": "2026-12-13",
-    "title": "Mahj 101 & Open Play",
+    "date": "2026-12-12",
+    "title": "Mahj 102 at Good Vibes Winery",
     "type": "lesson",
     "time": "12pm – 2pm",
-    "loc": "The Wine Bistro, 1750 W Lane Ave, Upper Arlington, OH 43221, USA",
-    "desc": "Mahj 101 & Open Play",
-    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-101-open-play",
+    "loc": "Good Vibes Winery, 2 South State Street, Westerville, OH 43081",
+    "desc": "Sign up for Mahj 101, Mahj 102 or Both! Bundle: Mahj 101 & 102 (Dec 5 & 12): $40.",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-at-good-vibes-winery-mahj-101-dec-5-or-mahj-102-dec-12#mahj-102-2026-12-12",
     "cost": "$25",
     "free": false,
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-11-29"
+    "_added": "2026-12-08"
+  },
+  {
+    "date": "2026-12-13",
+    "title": "Holiday Mahjong",
+    "type": "lesson",
+    "time": "9am – 11am",
+    "loc": "Parlor Doughnuts, 4290 Home Road, Powell",
+    "desc": "Doughnuts + coffee, all mahjong supplies, raffles & teacher tips! New players welcome - perfect practice after 101!",
+    "url": "https://www.eventbrite.com/e/holiday-mahjong-tickets-2006231826399",
+    "cost": "",
+    "host": "The Gorman Family",
+    "via": "Eventbrite",
+    "_source": "eventbrite",
+    "_added": "2026-12-08"
+  },
+  {
+    "date": "2026-12-13",
+    "title": "Mahj 101 at The Wine Bistro",
+    "type": "lesson",
+    "time": "12pm – 2pm",
+    "loc": "The Wine Bistro, 1750 W Lane Ave, Upper Arlington, OH 43221, USA",
+    "desc": "Mahj 101 & Open Play",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-101-open-play#mahj-101-2026-12-13",
+    "cost": "$25",
+    "free": false,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-08"
+  },
+  {
+    "date": "2026-12-13",
+    "title": "Open Play at The Wine Bistro",
+    "type": "open",
+    "time": "12pm – 2pm",
+    "loc": "The Wine Bistro, 1750 W Lane Ave, Upper Arlington, OH 43221, USA",
+    "desc": "Mahj 101 & Open Play",
+    "url": "https://www.columbusmahjongsociety.com/event-details/mahj-101-open-play#open-play-2026-12-13",
+    "cost": "$15",
+    "free": false,
+    "host": "Columbus Mahjong Society",
+    "via": "Columbus Mahjong Society website",
+    "_source": "cms",
+    "_added": "2026-12-08"
   },
   {
     "date": "2026-12-14",
@@ -187,7 +246,7 @@
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-11-29"
+    "_added": "2026-12-08"
   },
   {
     "date": "2026-12-15",
@@ -216,7 +275,7 @@
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-11-29"
+    "_added": "2026-12-08"
   },
   {
     "date": "2026-12-15",
@@ -302,7 +361,7 @@
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-12-07"
+    "_added": "2026-12-08"
   },
   {
     "date": "2027-01-19",
@@ -332,7 +391,7 @@
     "host": "Columbus Mahjong Society",
     "via": "Columbus Mahjong Society website",
     "_source": "cms",
-    "_added": "2026-12-07"
+    "_added": "2026-12-08"
   },
   {
     "date": "2027-01-28",

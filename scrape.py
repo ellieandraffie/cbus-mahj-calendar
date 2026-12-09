@@ -352,16 +352,124 @@ def src_cms():
             if not cost and re.search(r"\bfree\b", name, re.I):
                 cost = "Free"
             desc = clean(html.unescape(ev.get("description", "")), 300)
+            base = {"date": date, "title": name, "type": classify(name, desc),
+                    "time": time_txt, "loc": loc_txt, "desc": desc, "url": u,
+                    "cost": cost, "free": cost == "Free",
+                    "host": "Columbus Mahjong Society", "via": "Columbus Mahjong Society website",
+                    "_source": "cms"}
+            # One event card often sells two different games (e.g. a Mahj 101
+            # lesson + Open Play, or Mahj 101 on Dec 10 and Mahj 102 on Dec 11),
+            # each with its own ticket and price. List each as its own game.
+            tickets = cms_tickets(page)
+            parts = cms_split(base, tickets, st, en, venue)
+            if parts:
+                out.extend(parts)
+                continue
+            if tickets:  # ticket prices are pre-fee, so prefer them
+                if all(t["free"] for t in tickets):
+                    base["cost"] = "Free"
+                else:
+                    amts = [t["amount"] for t in tickets if t["amount"] is not None and not t["free"]]
+                    if amts:
+                        base["cost"] = money(min(amts), max(amts))
+                base["free"] = base["cost"] == "Free"
             if en[:10] and en[:10] != date:
-                desc = (desc + " " if desc else "") + "Runs %s to %s; see the event page." % (date, en[:10])
-            out.append({
-                "date": date, "title": name, "type": classify(name, desc),
-                "time": time_txt, "loc": loc_txt, "desc": desc, "url": u,
-                "cost": cost, "free": cost == "Free",
-                "host": "Columbus Mahjong Society", "via": "Columbus Mahjong Society website",
-                "_source": "cms",
-            })
+                base["desc"] = (desc + " " if desc else "") + "Runs %s to %s; see the event page." % (date, en[:10])
+            out.append(base)
     return out
+
+
+MONTHS = {m: i + 1 for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+
+
+def cms_tickets(page):
+    """The Wix event page embeds its ticket types as JSON: "tickets":[{name,
+    price:{amount}, free, ...}]. Prices there are before the booking fee."""
+    i = page.find('"tickets":[{')
+    if i < 0:
+        return []
+    try:
+        tickets, _ = json.JSONDecoder().raw_decode(page, i + len('"tickets":'))
+    except ValueError:
+        return []
+    out = []
+    for t in tickets if isinstance(tickets, list) else []:
+        if not isinstance(t, dict) or not t.get("name"):
+            continue
+        amt = (t.get("price") or {}).get("amount")
+        try:
+            amt = float(amt) if amt not in (None, "") else None
+        except ValueError:
+            amt = None
+        out.append({"name": clean(html.unescape(t["name"]), 100),
+                    "free": bool(t.get("free")) or amt == 0, "amount": amt})
+    return out
+
+
+def money(lo, hi):
+    if lo is None:
+        return ""
+    return "$%g" % lo + ("–$%g" % hi if hi is not None and hi != lo else "")
+
+
+def cms_split(base, tickets, st, en, venue):
+    """Turn one event card into one game per (date, kind of game) its tickets
+    sell. Returns [] when the card is really a single game."""
+    if len(tickets) < 2:
+        return []
+    year, mon = int(st[:4]), int(st[5:7])
+
+    def ticket_date(name):
+        m = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b(?!\s*(?:&|and|-|–)\s*\d)", name, re.I)
+        if not m:
+            return base["date"]
+        mo, d = MONTHS[m.group(1).lower()[:3]], int(m.group(2))
+        y = year + 1 if mo < mon else year
+        try:
+            return datetime.date(y, mo, d).isoformat()
+        except ValueError:
+            return base["date"]
+
+    # A combo ticket ("Mahj 101 & 102", "Mahj 101 and Open Play") is a bundle
+    # of the others, not its own game.
+    singles, bundles = [], []
+    for t in tickets:
+        (bundles if re.search(r"&|\band\b|\+", t["name"]) else singles).append(t)
+    groups = {}
+    for t in singles:
+        label = re.sub(r"\(.*?\)|\bonly\b", " ", t["name"], flags=re.I)
+        label = re.sub(r"\s+", " ", label).strip(" -–:")
+        key = (ticket_date(t["name"]), classify(label))
+        groups.setdefault(key, {"labels": [], "tickets": []})
+        groups[key]["labels"].append(label)
+        groups[key]["tickets"].append(t)
+    if len(groups) < 2:
+        return []
+    multi_day = en[:10] and en[:10] != st[:10]
+    daily = base["time"]
+    if multi_day and "T" in st and "T" in en:
+        daily = fmt_hm(int(st[11:13]), int(st[14:16])) + " – " + fmt_hm(int(en[11:13]), int(en[14:16]))
+    bundle_note = " ".join("%s: %s." % (b["name"], "Free" if b["free"] else money(b["amount"], None))
+                           for b in bundles)
+    parts = []
+    for (d, typ), g in sorted(groups.items()):
+        ts = g["tickets"]
+        if all(t["free"] for t in ts):
+            cost = "Free"
+        else:
+            amts = [t["amount"] for t in ts if t["amount"] is not None and not t["free"]]
+            cost = money(min(amts), max(amts)) if amts else ""
+        label = g["labels"][0]
+        title = label + (" at " + venue if venue and venue.lower() not in label.lower() else "")
+        desc = base["desc"]
+        if bundle_note:
+            desc = (desc + " " if desc else "") + "Bundle: " + bundle_note
+        anchor = re.sub(r"[^a-z0-9]+", "-", (label + " " + d).lower()).strip("-")
+        parts.append(dict(base, date=d, title=clean(title, 140), type=typ,
+                          time=daily if multi_day else base["time"], desc=clean(desc, 400),
+                          url=base["url"] + "#" + anchor, cost=cost, free=cost == "Free"))
+    return parts
 
 
 SOURCES = {"eventbrite": ("Eventbrite", src_eventbrite),
