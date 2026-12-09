@@ -25,7 +25,7 @@ Manual entries are never overwritten by the scraper.
 - Eventbrite search "mahjong" near Columbus (Cincinnati-area results are filtered out)
 - LibNet library calendars: Community Library (Sunbury), Delaware County, Upper Arlington,
   Grandview Heights, Plain City, Pickerington, Marysville
-- Columbus Mahjong Society: event sitemap + JSON-LD on each event page (needs normal Accept headers; if their bot check ever blocks us, the source is skipped and logged).
+- Columbus Mahjong Society: event sitemap + JSON-LD on each event page. One event card often sells two games (e.g. Mahj 101 + Open Play, or 101 on one date and 102 on another): the scraper reads the page's ticket list and lists each (date, kind of game) as its own game at its pre-fee ticket price; combo tickets are noted as bundles (needs normal Accept headers; if their bot check ever blocks us, the source is skipped and logged).
 - **Not scrapable:**
   Instagram, Facebook groups. These are cards in `recurring.json` + screenshots.
 - Columbus Metropolitan Library, Worthington and Westerville libraries are on other
