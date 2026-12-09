@@ -13,6 +13,8 @@ It never posts anything. Lauren reviews and schedules the post herself.
 Usage:
     python3 make_carousel.py                 # the week (Mon-Sun) containing today; on a Sunday, the coming week
     python3 make_carousel.py --week 2026-12-07   # the week containing that date
+    python3 make_carousel.py --from 2026-12-10 --to 2026-12-13 --tag "Updated games this week"
+                                             # any date range (one-off "updated games" posts)
 Needs Google Chrome installed (headless screenshot). Fonts load from Google Fonts.
 """
 import datetime
@@ -49,16 +51,18 @@ E = html.escape
 
 
 # ---------------------------------------------------------------- data
-def week_games(monday):
-    sunday = monday + datetime.timedelta(days=6)
+def week_games(monday, sunday=None):
+    sunday = sunday or monday + datetime.timedelta(days=6)
     events = json.load(open(os.path.join(HERE, "events.json"), encoding="utf-8"))
     out = [e for e in events if monday.isoformat() <= e.get("date", "") <= sunday.isoformat()]
     # weekly standing games with confirmed `days` (0=Sun..6=Sat, JS convention)
     for r in json.load(open(os.path.join(HERE, "recurring.json"), encoding="utf-8")):
-        for d in r.get("days") or []:
-            day = monday + datetime.timedelta(days=(d - 1) % 7)
-            if not any(e["date"] == day.isoformat() and e.get("host") == r.get("host") for e in out):
+        day = monday
+        while day <= sunday:
+            if (day.weekday() + 1) % 7 in (r.get("days") or []) and \
+                    not any(e["date"] == day.isoformat() and e.get("host") == r.get("host") for e in out):
                 out.append(dict(r, date=day.isoformat()))
+            day += datetime.timedelta(days=1)
     out.sort(key=lambda e: (e["date"], start_minutes(e.get("time", ""))))
     return out
 
@@ -189,7 +193,7 @@ def dt(s):
     return datetime.date.fromisoformat(s)
 
 
-def slide_body(group):
+def slide_body(group, tag="This week at the table"):
     days = sorted({e["date"] for e in group})
     if len(days) == 1:
         d = dt(days[0])
@@ -198,7 +202,7 @@ def slide_body(group):
         head = 'The <span>weekend</span>'
     else:
         head = '%s <span>– %s</span>' % (DAY[dt(days[0]).weekday()][:3], DAY[dt(days[-1]).weekday()][:3])
-    body = '<span class="tag">This week at the table</span><div class="day">%s</div>' % head
+    body = '<span class="tag">%s</span><div class="day">%s</div>' % (E(tag), head)
     last = None
     for e in group:
         if len(days) > 1 and e["date"] != last:
@@ -215,10 +219,14 @@ def page(defs, body, n, total):
             '<div class="handle">@cbusmahjong · cbusmahjong.com</div><div class="pg">%d / %d</div></body></html>' % (n, total))
 
 
-def build(monday):
-    games = week_games(monday)
-    sunday = monday + datetime.timedelta(days=6)
-    out = os.path.join(HERE, "social", monday.isoformat())
+def build(monday, sunday=None, tag="This week at the table"):
+    """monday..sunday is the date range (a full Mon–Sun week by default; any
+    range with --from/--to, e.g. a Thu–Sun "updated games" post)."""
+    full_week = sunday is None
+    sunday = sunday or monday + datetime.timedelta(days=6)
+    games = week_games(monday, sunday)
+    out = os.path.join(HERE, "social", monday.isoformat() if full_week else
+                       "%s_to_%s" % (monday.isoformat(), sunday.isoformat()))
     if not games:
         print("No games found for %s – %s; nothing made." % (monday, sunday))
         return None
@@ -234,12 +242,12 @@ def build(monday):
     kinds_txt = kinds_txt.replace("lesson", "lessons").replace("mahj night", "mahj nights")
     day_list = " · ".join(DAY[dt(d).weekday()][:3] for d in sorted({e["date"] for e in games}))
     n = len(games)
-    cover = ('<span class="tag">This week at the table</span><div class="h">%s</div>'
+    cover = ('<span class="tag">%s</span><div class="h">%s</div>'
              '<div style="font:600 46px/1.3 Archivo;color:#1B2A41;margin-top:34px;max-width:860px">%d mahjong game%s around Columbus: %s.</div>'
              '<div class="k" style="margin-top:30px">%s</div>'
              '<div style="display:flex;gap:30px;margin-top:80px">%s%s%s%s</div>'
              '<div class="k" style="margin-top:70px">Swipe for times &amp; places →</div>') % (
-        rng, n, "" if n == 1 else "s", E(kinds_txt), E(day_list),
+        E(tag), rng, n, "" if n == 1 else "s", E(kinds_txt), E(day_list),
         TILES["nut1"], TILES["card"], TILES["flow"], TILES["soap"])
     closer = ('<span class="tag">Every game, every week</span><div class="h" style="font-size:180px">Mahj around <em>CBUS</em></div>'
               '<div style="font:600 46px/1.35 Archivo;color:#1B2A41;margin-top:40px">Full calendar, links &amp; sign-ups at<br>'
@@ -247,7 +255,7 @@ def build(monday):
               '<div style="display:flex;gap:30px;margin-top:80px">%s%s</div>'
               '<div class="note" style="margin-top:60px">Hosting a game? List it free on the site.<br>'
               'Times change, so check the host\'s page before you go.</div>') % (TILES["crak"], TILES["nut2"])
-    bodies = [cover] + [slide_body(g) for g in paginate(games)] + [closer]
+    bodies = [cover] + [slide_body(g, tag) for g in paginate(games)] + [closer]
 
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -261,7 +269,7 @@ def build(monday):
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # caption
-    lines = ["This week at the table 🀄 %s %d – %s%d" % (MON[monday.month - 1], monday.day,
+    lines = [tag + " 🀄 %s %d – %s%d" % (MON[monday.month - 1], monday.day,
              "" if sunday.month == monday.month else MON[sunday.month - 1] + " ", sunday.day), "",
              "%d mahjong game%s around Columbus:" % (n, "" if n == 1 else "s")]
     last = None
@@ -293,6 +301,11 @@ def build(monday):
 
 def main():
     day = datetime.date.today()
+    tag = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else None
+    if "--from" in sys.argv and "--to" in sys.argv:
+        a = datetime.date.fromisoformat(sys.argv[sys.argv.index("--from") + 1])
+        b = datetime.date.fromisoformat(sys.argv[sys.argv.index("--to") + 1])
+        return build(a, b, tag or "Coming up at the table")
     if "--week" in sys.argv:
         day = datetime.date.fromisoformat(sys.argv[sys.argv.index("--week") + 1])
     elif day.weekday() == 6:

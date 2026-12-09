@@ -461,7 +461,7 @@ def cms_split(base, tickets, st, en, venue):
             amts = [t["amount"] for t in ts if t["amount"] is not None and not t["free"]]
             cost = money(min(amts), max(amts)) if amts else ""
         label = g["labels"][0]
-        title = label + (" at " + venue if venue and venue.lower() not in label.lower() else "")
+        title = label  # the venue shows on its own line everywhere
         desc = base["desc"]
         if bundle_note:
             desc = (desc + " " if desc else "") + "Bundle: " + bundle_note
