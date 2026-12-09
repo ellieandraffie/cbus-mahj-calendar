@@ -11,7 +11,7 @@ Output (NOT committed; social/ is git-ignored):
 It never posts anything. Lauren reviews and schedules the post herself.
 
 Usage:
-    python3 make_carousel.py                 # the week (Mon-Sun) containing today
+    python3 make_carousel.py                 # the week (Mon-Sun) containing today; on a Sunday, the coming week
     python3 make_carousel.py --week 2026-12-07   # the week containing that date
 Needs Google Chrome installed (headless screenshot). Fonts load from Google Fonts.
 """
@@ -295,6 +295,9 @@ def main():
     day = datetime.date.today()
     if "--week" in sys.argv:
         day = datetime.date.fromisoformat(sys.argv[sys.argv.index("--week") + 1])
+    elif day.weekday() == 6:
+        # Run on a Sunday, it posts the coming Mon–Sun so Monday's games get a day's notice.
+        day += datetime.timedelta(days=1)
     build(day - datetime.timedelta(days=day.weekday()))
 
 
