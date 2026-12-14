@@ -173,17 +173,31 @@ def card(e):
 
 
 def paginate(games):
-    """Pack games into slides: ≤ CAPACITY units each, a day label per day per slide."""
-    slides, cur, used, cur_day = [], [], 0.0, None
+    """Pack games into slides of ≤ CAPACITY units, keeping each day's games
+    together: a game card = 1 unit, plus a 0.35 day label per day on mixed-day
+    slides (single-day slides have no labels). A day only splits if it alone
+    won't fit on one slide."""
+    def cost(g):
+        n = len({e["date"] for e in g})
+        return len(g) + (0.35 * n if n > 1 else 0)
+
+    days = []
     for e in games:
-        need = 1 + (0.35 if e["date"] != cur_day else 0)
-        if cur and used + need > CAPACITY:
+        if days and days[-1][0]["date"] == e["date"]:
+            days[-1].append(e)
+        else:
+            days.append([e])
+
+    slides, cur, per = [], [], max(1, int(CAPACITY))
+    for d in days:
+        if cur and cost(cur + d) <= CAPACITY:
+            cur += d
+            continue
+        if cur:
             slides.append(cur)
-            cur, used, cur_day = [], 0.0, None
-            need = 1.35
-        cur.append(e)
-        used += need
-        cur_day = e["date"]
+        chunks = [d] if cost(d) <= CAPACITY else [d[i:i + per] for i in range(0, len(d), per)]
+        slides.extend(chunks[:-1])
+        cur = list(chunks[-1])
     if cur:
         slides.append(cur)
     return slides
@@ -197,7 +211,7 @@ def slide_body(group, tag="This week at the table"):
     days = sorted({e["date"] for e in group})
     if len(days) == 1:
         d = dt(days[0])
-        head = '%s <span>%s %d</span>' % (DAY[d.weekday()], MON[d.month - 1], d.day)
+        head = '%s <span>%s %d</span>' % (DAY[d.weekday()][:3], MON[d.month - 1], d.day)
     elif all(dt(x).weekday() >= 5 for x in days):
         head = 'The <span>weekend</span>'
     else:
