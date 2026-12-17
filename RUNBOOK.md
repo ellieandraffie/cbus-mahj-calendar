@@ -31,6 +31,8 @@ Manual entries are never overwritten by the scraper.
   Instagram, Facebook groups. These are cards in `recurring.json` + screenshots.
 - Columbus Metropolitan Library, Worthington and Westerville libraries are on other
   platforms and not wired up yet.
+- **Adding a new group as a source?** Also add its card to `recurring.json` ("Your regular table").
+  Those cards are hand-kept; the scraper never creates them.
 
 ## Gotchas
 - Un-approving a game after it's on the site: change the sheet row's status, then

@@ -46,6 +46,24 @@
     "linkText": "Search Eventbrite"
   },
   {
+    "title": "The Poppy Pair",
+    "type": "lesson",
+    "host": "The Poppy Pair",
+    "when": "Classes most months · see their class list",
+    "note": "Melody and Kristen, a mother-daughter team, teach Mahj 101 & 102 and host tournaments, mostly in Grove City and Powell. Register ahead; classes do fill up. Their Ohio dates are on the calendar above.",
+    "url": "https://www.thepoppypair.com/gather",
+    "linkText": "Their class list"
+  },
+  {
+    "title": "Let's Get Mahj'd",
+    "type": "lesson",
+    "host": "Let's Get Mahj'd",
+    "when": "Classes & open play · posted on Instagram",
+    "note": "Mahj 101 for brand-new beginners and open play for intermediate players at BASH! By Young + Wild in Worthington. Supplies provided. Dated games are on the calendar above.",
+    "url": "https://www.instagram.com/letsgetmahjd/",
+    "linkText": "@letsgetmahjd"
+  },
+  {
     "title": "DrinkUp PC Mahjong Tuesdays",
     "type": "social",
     "host": "DrinkUp PC",
