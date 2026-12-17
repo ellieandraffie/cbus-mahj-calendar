@@ -17,6 +17,7 @@ writes the merged list back. Same rules as the CBus Tech Calendar scraper:
 Sources (all plain HTTP, stdlib only, nothing to install):
   eventbrite   Eventbrite search "mahjong" near Columbus (schema.org JSON-LD)
   cms          Columbus Mahjong Society (Wix event sitemap + JSON-LD)
+  poppypair    The Poppy Pair (Squarespace shop pages; Ohio classes only)
   libnet:*     Library calendars on the Communico/LibNet platform (JSON API)
   submissions  Approved organizer submissions from the Google Apps Script feed
 
@@ -472,9 +473,83 @@ def cms_split(base, tickets, st, en, venue):
     return parts
 
 
+def src_poppypair():
+    """The Poppy Pair (Squarespace). Each class is a shop product: the list page
+    links to them, and each page spells out date, time, address and price. They
+    also teach in West Virginia, so only Ohio metro classes are kept. Their
+    robots.txt disallows ?format=json, so we read the normal pages."""
+    import time
+    base = "https://www.thepoppypair.com"
+    slugs = sorted(set(re.findall(r"/gather/p/([\w-]+)", fetch(base + "/gather"))))
+    if not slugs:
+        raise RuntimeError("no class links found (page layout changed?)")
+    out = []
+    for slug in slugs:
+        if re.search(r"gift-card|at-sea|(^|-)wv(-|$)", slug):
+            continue
+        time.sleep(1)
+        u = base + "/gather/p/" + slug
+        try:
+            page = fetch(u)
+        except Exception:  # noqa: BLE001 — one bad page shouldn't drop the rest
+            continue
+        prod = {}
+        for m in re.finditer(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+            try:
+                d = json.loads(m.group(1))
+            except ValueError:
+                continue
+            if isinstance(d, dict) and d.get("@type") == "Product":
+                prod = d
+        text = clean(re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S), 10 ** 6)
+        # The breadcrumb "The Gathering Place › <product name> Image 1 of 1"
+        nm = re.search(r"The Gathering Place › (.{3,140}?) Image \d+ of \d+", text)
+        dm = re.search(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2}), (20\d\d)\b", text[nm.end():] if nm else "")
+        if not prod or not nm or not dm:
+            continue
+        body = text[nm.end():]
+        date = datetime.date(int(dm.group(3)), MONTHS[dm.group(1).lower()], int(dm.group(2))).isoformat()
+        after = body[dm.end():dm.end() + 200]
+        tm = re.search(r"(\d{1,2})(?::(\d\d))?\s*([ap])?\.?(?:m\.?)?\s*[–-]\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\b\.?", after, re.I)
+        when = "See event page"
+        if tm:
+            def h24(h, ap):
+                return int(h) % 12 + (12 if ap.lower() == "p" else 0)
+            when = fmt_hm(h24(tm.group(1), tm.group(3) or tm.group(6)), int(tm.group(2) or 0)) + " – " + \
+                fmt_hm(h24(tm.group(4), tm.group(6)), int(tm.group(5) or 0))
+            after = after[tm.end():]
+        where = after.split("$")[0].strip(" |")
+        om = re.search(r"\b(?:OH|Ohio)\b(?: \d{5})?", where)
+        if not om or not in_metro(where[:om.end()]):
+            continue
+        # "Venue 3946 Broadway Grove City, OH 43123" -> commas between the parts
+        where = where[:om.end()].replace(" • ", ", ")
+        where = re.sub(r"(?<=[^\d,]) (?=\d+ [A-Z])", ", ", where, count=1)
+        where = re.sub(r"(?<=[a-z.]) (?=(?:%s), (?:OH|Ohio))" % "|".join(METRO), ", ", where, flags=re.I)
+        # "2027-03-10 - Mahj 101 - Grove City Brewing Co." -> "Mahj 101"
+        parts = [x.strip() for x in re.split(r"\s+[-–—]\s+", nm.group(1))]
+        parts = [x for x in parts if x and not re.match(r"20\d\d-\d\d-\d\d$", x)]
+        title = parts[0] if parts else nm.group(1)
+        desc = clean(prod.get("description"), 300)
+        if re.match(r"[\w ]+, (OH|Ohio)$", where):  # town only: the blurb names the venue
+            vm = re.search(r" at ([A-Z][^,]{3,60}?) (?:on|in) ", desc)
+            where = (vm.group(1) + ", " if vm else "") + where
+        offer = prod.get("offers") or {}
+        price = offer.get("price") if isinstance(offer, dict) else None
+        out.append({
+            "date": date, "title": clean(title, 140), "type": classify(title, desc),
+            "time": when, "loc": clean(where, 140), "desc": desc, "url": u,
+            "cost": "$%g" % float(price) if price else "", "host": "The Poppy Pair",
+            "via": "The Poppy Pair website", "_source": "poppypair",
+        })
+    return out
+
+
 SOURCES = {"eventbrite": ("Eventbrite", src_eventbrite),
            "cms": ("Columbus Mahjong Society", src_cms),
-           "submissions": ("Organizer submissions", src_submissions)}
+           "submissions": ("Organizer submissions", src_submissions),
+           # after submissions, so a host's own wording wins for the same class
+           "poppypair": ("The Poppy Pair", src_poppypair)}
 for _sub, (_label, _town) in LIBNET.items():
     SOURCES["libnet:" + _sub] = (_label, (lambda s: (lambda: src_libnet(s)))(_sub))
 
@@ -487,7 +562,7 @@ for _sub, (_label, _town) in LIBNET.items():
 # posted it (e.g. Community Library lists North Columbus Mahjong Meetup).
 KNOWN_GROUPS = [
     "North Columbus Mahjong Meetup", "Cap City Mahj", "Columbus Mahjong Society",
-    "Columbus Mahjong Social", "Let's Get Mahj'd",
+    "Columbus Mahjong Social", "Let's Get Mahj'd", "The Poppy Pair",
 ]
 
 
