@@ -307,6 +307,32 @@
     "_added": "2026-11-27"
   },
   {
+    "date": "2026-12-22",
+    "type": "social",
+    "host": "DrinkUp PC",
+    "loc": "DrinkUp PC, 345 N. Chillicothe Street, Plain City",
+    "desc": "Mahjong Twofer Tuesday at the Plain City soda shop, one of two sessions this Tuesday. Come meet new friends or learn the game over a soda or hot chocolate.",
+    "url": "https://www.instagram.com/drinkuppc/p/DhNFucLtVQ2/",
+    "via": "DrinkUp PC on Instagram",
+    "_source": "manual",
+    "_added": "2026-12-21",
+    "title": "Mahjong Twofer Tuesday (afternoon)",
+    "time": "12:30pm"
+  },
+  {
+    "date": "2026-12-22",
+    "type": "social",
+    "host": "DrinkUp PC",
+    "loc": "DrinkUp PC, 345 N. Chillicothe Street, Plain City",
+    "desc": "Mahjong Twofer Tuesday at the Plain City soda shop, one of two sessions this Tuesday. Come meet new friends or learn the game over a soda or hot chocolate.",
+    "url": "https://www.instagram.com/drinkuppc/p/DhNFucLtVQ2/",
+    "via": "DrinkUp PC on Instagram",
+    "_source": "manual",
+    "_added": "2026-12-21",
+    "title": "Mahjong Twofer Tuesday (evening)",
+    "time": "6:00pm"
+  },
+  {
     "date": "2026-12-26",
     "title": "Mahjong 101 for brand-new players (one-time class)",
     "type": "lesson",
